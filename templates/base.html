@@ -18,5 +18,12 @@
   </nav>
 </div></header>
 <main class="container">{% block content %}{% endblock %}</main>
+<script>
+document.querySelectorAll(".tilt").forEach(el=>{
+  el.addEventListener("mousemove",e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+    el.style.transform=`rotateY(${x*12}deg) rotateX(${-y*12}deg) translateY(-6px)`;});
+  el.addEventListener("mouseleave",()=>{el.style.transform="";});
+});
+</script>
 </body>
 </html>
