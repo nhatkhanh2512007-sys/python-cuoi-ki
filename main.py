@@ -1,5 +1,7 @@
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, Response
+from pathlib import Path
+
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
@@ -9,6 +11,18 @@ import services as sv
 app = FastAPI(title="Python nang cao - Cuoi ki")
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
+
+CHART_DIR = Path(__file__).parent / "static" / "charts"
+CACHE = {"Cache-Control": "public, max-age=86400"}
+
+
+def pre_or_render(key: str, fn):
+    """Uu tien anh ve san trong static/charts (tuc thi); neu chua co thi ve va cache."""
+    f = CHART_DIR / f"{key}.png"
+    if f.exists():
+        return FileResponse(f, media_type="image/png", headers=CACHE)
+    return Response(friendly(fn), media_type="image/png", headers=CACHE)
+
 
 PAGES = [
     ("/bai-1", "Bài 1", "Chuyển động Brown"),
@@ -116,7 +130,7 @@ def health_chart(name: str):
     fn = {"tuongquan": sv.fig_correlation, "hoiquy": sv.fig_regression}.get(name)
     if fn is None:
         raise HTTPException(404)
-    return Response(friendly(fn), media_type="image/png")
+    return pre_or_render(f"health_{name}", fn)
 
 
 class BmiIn(BaseModel):
@@ -164,4 +178,6 @@ def bai4(request: Request):
 
 @app.get("/charts/macro/{name}.png")
 def macro_png(name: str):
-    return friendly(lambda: Response(sv.macro_chart(name), media_type="image/png"))
+    if name not in ("duong", "cot", "phantan", "giaidoan", "tuongquan"):
+        raise HTTPException(404)
+    return pre_or_render(f"macro_{name}", lambda: sv.macro_chart(name))
