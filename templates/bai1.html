@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block h1 %}Bài 1 – Mô phỏng chuyển động Brown{% endblock %}
+{% block content %}
+<div class="grid2">
+<section class="card">
+  <h2>Video mô phỏng</h2>
+  <video controls playsinline preload="metadata" aria-label="Video mo phong chuyen dong Brown">
+    <source src="{{ url_for('static', path='/video/brownian.mp4') }}" type="video/mp4">
+    Trình duyệt của bạn không hỗ trợ video HTML5.
+  </video>
+  <p class="note">Video tạo trước bằng NumPy + Matplotlib <code>FuncAnimation</code> (<code>tools/video.py</code>).</p>
+</section>
+<aside class="card">
+  <h2>Cách quan sát</h2>
+  <ol>
+    <li>Theo dõi từng hạt (xanh, đỏ, lục) và vết quỹ đạo để lại.</li>
+    <li>Ba hình chiếu xy, yz, xz bên phải là cùng chuyển động nhìn từ ba hướng.</li>
+    <li>Khi chạm thành hộp, hạt bị phản xạ nên không bay ra ngoài.</li>
+  </ol>
+</aside>
+</div>
+<section class="card">
+  <h2>Mô hình</h2>
+  <p>Mỗi bước, mỗi tọa độ của hạt cộng thêm một số ngẫu nhiên chuẩn <code>N(0, σ²)</code> (σ = 0,15), độc lập giữa các bước và các trục.
+  Điều kiện biên phản xạ trong hộp <code>[-5, 5]³</code> được cài bằng hàm <code>reflect</code>; chương trình kiểm tra <code>|pos| ≤ BOX</code> trước khi xuất video.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block h1 %}Bài 2 – Bảng điều khiển biến động giá cổ phiếu ABC-12{% endblock %}
+{% block content %}
+{% if error %}<div class="err">{{ error }}. Hãy đặt file <code>abc-12.csv</code> vào thư mục <code>data/</code>.</div>{% else %}
+<section class="card">
+  <h2>Module 1: Bộ lọc và nút điều khiển</h2>
+  <div class="controls">
+    <div><label for="month">Chọn nhanh</label>
+      <select id="month"><option value="0">Cả năm</option>
+      {% for m in range(1,13) %}<option value="{{ m }}">Tháng {{ m }}</option>{% endfor %}</select></div>
+    <div><label for="start">Từ ngày</label><input type="date" id="start" value="{{ info.first }}" min="{{ info.first }}" max="{{ info.last }}"></div>
+    <div><label for="end">Đến ngày</label><input type="date" id="end" value="{{ info.last }}" min="{{ info.first }}" max="{{ info.last }}"></div>
+    <div><label for="kind">Loại biểu đồ</label>
+      <select id="kind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></div>
+    <div><label for="ma">TB động (ngày): <span id="mav">0</span></label><input type="range" id="ma" min="0" max="60" value="0"></div>
+    <div><label for="cols">Cột giá (giữ Ctrl để chọn nhiều)</label>
+      <select id="cols" multiple>{% for c in cols %}<option {{ 'selected' if c in ['Mo cua','Dong cua'] }}>{{ c }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="btns">
+    <button id="upd">Cập nhật</button>
+    <button id="reset" class="warnb">Đặt lại</button>
+    <a id="exp" class="btn" style="background:#2e7d32" href="#">Xuất CSV đã lọc</a>
+  </div>
+  <p id="msg" class="note"></p>
+</section>
+<section class="card">
+  <h2>Module 2: Bảng số liệu</h2>
+  <div class="wrap"><table id="stats"></table></div>
+  <h3 style="margin-top:1rem">Dữ liệu theo ngày</h3>
+  <div class="wrap scroll"><table id="tbl"></table></div>
+</section>
+<section class="card">
+  <h2>Module 3: Biểu đồ</h2>
+  <img id="chart" class="fig" alt="Bieu do gia co phieu abc-12">
+</section>
+<script>
+const $=id=>document.getElementById(id);
+const DEF={first:"{{ info.first }}",last:"{{ info.last }}"};
+function qs(){
+  const cols=[...$("cols").selectedOptions].map(o=>o.value).join(",");
+  return {range:new URLSearchParams({start:$("start").value,end:$("end").value,month:$("month").value}),
+          chart:new URLSearchParams({start:$("start").value,end:$("end").value,month:$("month").value,kind:$("kind").value,cols,ma:$("ma").value})};
+}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+async function render(){
+  const q=qs(); $("msg").textContent="Đang tải...";
+  const r=await fetch("/api/abc/data?"+q.range);
+  if(!r.ok){const e=await r.json();$("msg").textContent=e.detail;return;}
+  const d=await r.json();
+  $("stats").innerHTML="<tr><th>Chỉ tiêu</th><th>Giá trị</th></tr>"+d.stats.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.value)}</td></tr>`).join("");
+  $("tbl").innerHTML="<tr>"+d.table.columns.map(c=>`<th>${esc(c)}</th>`).join("")+"</tr>"+
+    d.table.rows.map(r=>"<tr>"+r.map(v=>`<td>${v===null?"":esc(v)}</td>`).join("")+"</tr>").join("");
+  $("chart").src="/charts/abc.png?"+q.chart+"&_="+Date.now();
+  $("exp").href="/api/abc/export.csv?"+q.range;
+  $("msg").textContent=`Đang hiển thị ${d.table.rows.length} ngày: ${d.range[0]} → ${d.range[1]}`;
+}
+$("chart").onerror=()=>{$("msg").textContent="Không vẽ được biểu đồ (hãy chọn ít nhất một cột giá).";};
+$("ma").oninput=()=>$("mav").textContent=$("ma").value;
+$("month").onchange=()=>{$("start").value=DEF.first;$("end").value=DEF.last;render();};
+$("upd").onclick=render;
+$("reset").onclick=()=>{$("month").value=0;$("start").value=DEF.first;$("end").value=DEF.last;$("kind").selectedIndex=0;$("ma").value=0;$("mav").textContent=0;
+  [...$("cols").options].forEach(o=>o.selected=["Mo cua","Dong cua"].includes(o.value));render();};
+render();
+</script>
+{% endif %}
+{% endblock %}

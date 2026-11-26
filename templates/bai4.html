@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block h1 %}Bài 4 – Lạm phát và tăng trưởng GDP của Việt Nam{% endblock %}
+{% block content %}
+{% if error %}<div class="err">{{ error }}. Hãy đặt <code>vietnam_gdp_growth_1985_2024.csv</code> và <code>vietnam_inflation_1996_2024.csv</code> vào thư mục <code>data/</code>.</div>{% else %}
+<section class="card">
+  <h2>Số liệu tổng quan ({{ m.year_min }}–{{ m.year_max }}, {{ m.n }} năm)</h2>
+  <div class="cols">
+    <div><div class="kpi">{{ m.gdp_mean }}%</div>Tăng trưởng GDP trung bình</div>
+    <div><div class="kpi">{{ m.inf_mean }}%</div>Lạm phát trung bình</div>
+    <div><div class="kpi">{{ m.inf_max.v }}%</div>Lạm phát cao nhất (năm {{ m.inf_max.year }})</div>
+    <div><div class="kpi">{{ m.gdp_min.v }}%</div>GDP thấp nhất (năm {{ m.gdp_min.year }})</div>
+  </div>
+</section>
+<section class="card"><h2>1. GDP và lạm phát theo năm</h2><img class="fig" src="/charts/macro/duong.png" alt="Bieu do duong"></section>
+<section class="card"><h2>2. Biểu đồ cột từng năm</h2><img class="fig" src="/charts/macro/cot.png" alt="Bieu do cot"></section>
+<section class="card"><h2>3. Quan hệ lạm phát – GDP</h2>
+  <div class="grid2"><img class="fig" src="/charts/macro/phantan.png" alt="Phan tan">
+  <div><p>Pearson r = <b>{{ m.pearson[0] }}</b> (p = {{ m.pearson[1] }})<br>Spearman ρ = <b>{{ m.spearman[0] }}</b> (p = {{ m.spearman[1] }})</p>
+  <p class="note">Hệ số tương quan chỉ mô tả mức đồng biến/nghịch biến, không kết luận nhân quả.</p></div></div></section>
+<section class="card"><h2>4. So sánh theo giai đoạn</h2>
+  <img class="fig" src="/charts/macro/giaidoan.png" alt="Giai doan">
+  <div class="wrap"><table style="margin-top:.8rem"><tr><th>Giai đoạn</th><th>GDP TB (%)</th><th>Lạm phát TB (%)</th><th>Độ lệch chuẩn lạm phát</th><th>Số năm</th></tr>
+  {% for r in m.by_period %}<tr><td>{{ r.period }}</td><td>{{ r.GDP_mean }}</td><td>{{ r.Inflation_mean }}</td><td>{{ r.Inflation_std }}</td><td>{{ r.Years|int }}</td></tr>{% endfor %}</table></div></section>
+<section class="card"><h2>5. Ma trận tương quan có độ trễ một năm</h2><img class="fig" style="max-width:520px" src="/charts/macro/tuongquan.png" alt="Tuong quan tre"></section>
+{% endif %}
+{% endblock %}

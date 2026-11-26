@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block h1 %}Bài 3 – Hồi quy tuyến tính dự đoán Cholesterol{% endblock %}
+{% block content %}
+{% if error %}<div class="err">{{ error }}. Hãy đặt file <code>health.csv</code> (cột age, bmi, chol) vào thư mục <code>data/</code>.</div>{% else %}
+<section class="card">
+  <h2>1. Tương quan giữa tuổi, BMI và cholesterol</h2>
+  <img class="fig" src="/charts/health/tuongquan.png" alt="Ma tran tuong quan">
+  <div class="wrap"><table style="margin-top:.8rem"><tr><th>Cặp biến</th><th>Pearson r</th><th>p-value</th></tr>
+  {% for p in corr.pairs %}<tr><td>{{ p.pair }}</td><td>{{ p.r }}</td><td>{{ p.p }}</td></tr>{% endfor %}</table></div>
+  <p class="note">Tính trên {{ n }} quan sát. Tương quan không chứng minh quan hệ nhân quả.</p>
+</section>
+<section class="card">
+  <h2>2. Ba mô hình hồi quy</h2>
+  <div class="wrap"><table><tr><th>Mô hình</th><th>Hệ số chặn</th><th>Hệ số</th><th>R² (train)</th><th>RMSE (train)</th><th>R² (LOO)</th><th>RMSE (LOO)</th></tr>
+  {% for r in results %}<tr><td>{{ r.model }}</td><td>{{ r.intercept }}</td><td>{{ r.coef }}</td><td>{{ r.r2_train }}</td><td>{{ r.rmse_train }}</td><td>{{ r.r2_loo }}</td><td>{{ r.rmse_loo }}</td></tr>{% endfor %}</table></div>
+  <img class="fig" style="margin-top:.8rem" src="/charts/health/hoiquy.png" alt="Duong hoi quy">
+  <p class="note">Dữ liệu chỉ có {{ n }} dòng nên dùng kiểm định chéo Leave-One-Out (LOO) để đánh giá ngoài mẫu.</p>
+</section>
+<div class="cols">
+<section class="card">
+  <h2>Widget 1: Tính chỉ số BMI</h2>
+  <label for="h1">Chiều cao (cm)</label><input id="h1" type="number" value="170" min="50" max="250" step="0.5">
+  <label for="w1">Cân nặng (kg)</label><input id="w1" type="number" value="65" min="10" max="300" step="0.5">
+  <div class="btns"><button id="b1">Tính BMI</button></div>
+  <div id="o1" class="result"></div>
+</section>
+<section class="card">
+  <h2>Widget 2: Dự đoán cholesterol</h2>
+  <p class="note">Mô hình chol ~ age + bmi; BMI tính từ chiều cao và cân nặng.</p>
+  <label for="h2">Chiều cao (cm)</label><input id="h2" type="number" value="170" min="50" max="250" step="0.5">
+  <label for="w2">Cân nặng (kg)</label><input id="w2" type="number" value="65" min="10" max="300" step="0.5">
+  <label for="a2">Tuổi</label><input id="a2" type="number" value="40" min="1" max="120">
+  <div class="btns"><button id="b2" class="ok">Dự đoán cholesterol</button></div>
+  <div id="o2" class="result"></div>
+</section>
+</div>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+async function post(url,body,out,fmt){
+  try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!r.ok){out.textContent="Dữ liệu nhập không hợp lệ hoặc dịch vụ chưa sẵn sàng.";return;}
+    out.innerHTML=fmt(await r.json());}catch(e){out.textContent="Không thể kết nối máy chủ.";}
+}
+$("b1").onclick=()=>post("/api/bmi",{height_cm:+$("h1").value,weight_kg:+$("w1").value},$("o1"),
+  d=>`<div class="kpi">BMI = ${d.bmi} kg/m²</div><b>Phân loại:</b> ${esc(d.category)}<br><b>Nguy cơ sức khỏe:</b> ${esc(d.risk)}`);
+$("b2").onclick=()=>post("/api/cholesterol",{height_cm:+$("h2").value,weight_kg:+$("w2").value,age:+$("a2").value},$("o2"),
+  d=>`<div class="kpi">Cholesterol dự đoán ≈ ${d.cholesterol}</div>BMI tính được: ${d.bmi} kg/m² (${esc(d.category)})`+
+  (d.warnings.length?`<p class="warn"><b>Cảnh báo:</b> ${d.warnings.map(esc).join("; ")}. Mô hình chỉ học từ ${d.n_train} người nên kết quả ngoài khoảng này kém tin cậy.</p>`:""));
+$("b1").click();$("b2").click();
+</script>
+{% endif %}
+{% endblock %}
