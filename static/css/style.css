@@ -110,3 +110,6 @@ input[type=range]{padding:0;accent-color:var(--primary)}
 
 /* Bai 1: video lon, can giua, khong vuot qua chieu cao man hinh */
 video.big{width:100%;max-height:82vh;object-fit:contain;margin-inline:auto}
+.foot{margin-top:2rem;padding:1.4rem 0;text-align:center;border-top:1px solid var(--line);
+  background:linear-gradient(0deg,#0d1430cc,transparent);color:#cfe0ff;font-size:.95rem}
+.foot b{letter-spacing:.06em}
